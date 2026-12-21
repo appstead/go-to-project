@@ -51,7 +51,7 @@ A list is as slow as its slowest row, not as the sum of them: read rows with `Pr
 - The heartbeat does the least it can: read, stamp, write. Nothing that grows with the number of projects belongs in it.
 - Do not add a second timer or poll where an event exists (`onDidChangeWindowState`, `onDidChangeWorkspaceFolders`, `onDidChangeConfiguration`).
 - Every timer and listener is disposed with the extension (`context.subscriptions`).
-- If a `FileSystemWatcher` is ever added, coalesce its events with a trailing debounce (100–300 ms).
+- A watcher coalesces its events with a trailing debounce (100–300 ms): the storage folder is watched for `close.json` (`WindowRegistry.watchCloseRequests`, 150 ms), and every write there is a burst of events (the temp file, then the rename).
 
 ---
 
