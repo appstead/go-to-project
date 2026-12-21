@@ -1,4 +1,11 @@
 .vscode/**
+.claude/**
+.claudestrator/**
+.orch/**
+.github/**
+.husky/**
+scripts/**
+vsix/**
 *.vsix
 test/**
 dist/test/**
@@ -9,4 +16,5 @@ tsconfig.json
 eslint.config.mjs
 release.config.cjs
 .gitignore
+CLAUDE.md
 media/icon.svg
