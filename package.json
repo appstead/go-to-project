@@ -75,6 +75,10 @@
         "title": "Go To Project: Add Directory…"
       },
       {
+        "command": "goToProject.projectActions",
+        "title": "Go To Project: Project Actions"
+      },
+      {
         "command": "goToProject.directory1",
         "title": "Go To Project in Directory 1"
       },
@@ -126,10 +130,20 @@
         "command": "goToProject.currentDirectory",
         "key": "ctrl+alt+r",
         "mac": "cmd+r"
+      },
+      {
+        "command": "goToProject.projectActions",
+        "key": "ctrl+.",
+        "mac": "cmd+.",
+        "when": "inQuickOpen && goToProject.picking"
       }
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "goToProject.projectActions",
+          "when": "false"
+        },
         {
           "command": "goToProject.last",
           "when": "goToProject.hasLast"
@@ -193,6 +207,15 @@
           "default": [],
           "scope": "application",
           "markdownDescription": "Folders whose projects you want one key away, besides the one this window's project is in. Entry *n* opens with **Go To Project in Directory n**; `~` is your home folder. **Go To Project: Add Directory…** adds one and opens Keyboard Shortcuts at its command."
+        },
+        "goToProject.pinned": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "Projects shown first in **Go To Project**, in this order, when they are open. A local project is its path (`~` is your home folder), a remote one its URI. **Pin to Top**, **Move Up** and **Move Down** in a row's ⋮ menu write this list."
         }
       }
     }

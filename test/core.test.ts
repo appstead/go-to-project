@@ -5,9 +5,9 @@ import * as os from 'os';
 import * as path from 'path';
 import { iconColor, iconSvg, initials } from '../src/core/icon';
 import { readBranch, resolveGitDir } from '../src/core/git';
-import { isUnder, tildify } from '../src/core/paths';
+import { isUnder, isUriString, tildify } from '../src/core/paths';
 import { parseRecent } from '../src/core/recent';
-import { beat, focused, lastProject, openProjects, parseFocus, parseRegistry, previousFirst, STALE_MS } from '../src/core/state';
+import { beat, focused, isAskedToClose, lastProject, openProjects, parseCloseRequests, parseFocus, parseRegistry, previousFirst, serializeCloseRequests, STALE_MS, withCloseRequest } from '../src/core/state';
 import type { ProjectUri, WindowId } from '../src/core/types';
 
 const tmp = (): string => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gtp-')));
@@ -67,6 +67,15 @@ test('isUnder matches the folder itself and its children, not siblings with the 
   assert.ok(!isUnder('/tmpfiles/x', dirs));
 });
 
+test('isUriString tells a URI from a path, a Windows drive included', () => {
+  assert.equal(isUriString('file:///Users/me/app'), true);
+  assert.equal(isUriString('vscode-remote://ssh-remote+box/home/me/app'), true);
+  assert.equal(isUriString('~/code/app'), false);
+  assert.equal(isUriString('/Users/me/app'), false);
+  assert.equal(isUriString('C:\\code\\app'), false);
+  assert.equal(isUriString('C:/code/app'), false);
+});
+
 test('previousFirst puts the window you came from first and keeps the rest in order', () => {
   const uris = [uri('file:///a'), uri('file:///b'), uri('file:///c')];
   assert.deepEqual(previousFirst(uris, uri('file:///c')), ['file:///c', 'file:///a', 'file:///b']);
@@ -123,4 +132,33 @@ test('parseRecent takes folders and workspaces and skips what is not a URI', () 
     { scheme: 'file', authority: '', path: '/a', query: '', fragment: '' },
     { scheme: 'vscode-remote', authority: 'ssh-remote+box', path: '/w.code-workspace', query: '', fragment: '' },
   ]);
+});
+
+test('parseCloseRequests keeps only a project with a time', () => {
+  const requests = parseCloseRequests({ 'file:///a': 5, 'file:///b': '5', '': 7, 'file:///c': null });
+  assert.deepEqual([...requests], [['file:///a', 5]]);
+  assert.deepEqual(serializeCloseRequests(requests), { 'file:///a': 5 });
+  assert.equal(parseCloseRequests([1]).size, 0);
+  assert.equal(parseCloseRequests(undefined).size, 0);
+});
+
+test('withCloseRequest stamps the project and drops requests too old to answer', () => {
+  const now = 1_000_000;
+  const requests = parseCloseRequests({ 'file:///old': now - STALE_MS - 1, 'file:///fresh': now - 1000, 'file:///a': now - 5000 });
+  assert.deepEqual([...withCloseRequest(requests, { uri: uri('file:///a'), now })], [
+    ['file:///fresh', now - 1000],
+    ['file:///a', now],
+  ]);
+  assert.equal(requests.get(uri('file:///a')), now - 5000, 'the requests given are not changed');
+});
+
+test('isAskedToClose: only for its own project, after the window started, while the request is fresh', () => {
+  const now = 1_000_000;
+  const requests = parseCloseRequests({ 'file:///a': now - 1000 });
+  const asked = (own: string, since: number, at = now): boolean => isAskedToClose(requests, { own: uri(own), since, now: at });
+  assert.equal(asked('file:///a', now - 2000), true);
+  assert.equal(asked('file:///b', now - 2000), false, 'another project');
+  assert.equal(asked('file:///a', now - 1000), false, 'a window started as the request was made');
+  assert.equal(asked('file:///a', now - 500), false, 'a window started after the request: the one asked to close is gone');
+  assert.equal(asked('file:///a', now - 2000, now - 1000 + STALE_MS + 1), false, 'too old to answer');
 });

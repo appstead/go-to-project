@@ -60,3 +60,20 @@ test('package.json has a command and a palette entry for every directory slot', 
   assert.deepEqual(slots(contributes.commands), expected);
   assert.deepEqual(slots(isRecord(contributes.menus) ? contributes.menus.commandPalette : undefined), expected);
 });
+
+test('package.json: the ⋮ key works only while a list with ⋮ buttons is shown, its command is not in the palette, and pinned is a setting', () => {
+  const pkg: unknown = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
+  const contributes = isRecord(pkg) && isRecord(pkg.contributes) ? pkg.contributes : {};
+  const entry = (list: unknown, command: string): Record<string, unknown> | undefined =>
+    Array.isArray(list) ? list.find((c): c is Record<string, unknown> => isRecord(c) && c.command === command) : undefined;
+  const id = 'goToProject.projectActions';
+  assert.ok(entry(contributes.commands, id));
+  assert.deepEqual(entry(contributes.keybindings, id), { command: id, key: 'ctrl+.', mac: 'cmd+.', when: 'inQuickOpen && goToProject.picking' });
+  assert.equal(entry(isRecord(contributes.menus) ? contributes.menus.commandPalette : undefined, id)?.when, 'false');
+  const properties = isRecord(contributes.configuration) && isRecord(contributes.configuration.properties) ? contributes.configuration.properties : {};
+  const pinned = properties['goToProject.pinned'];
+  assert.ok(isRecord(pinned));
+  assert.equal(pinned.type, 'array');
+  assert.equal(pinned.scope, 'application');
+  assert.deepEqual(pinned.default, []);
+});

@@ -12,7 +12,10 @@ export function untildify(location: string, home: string): string {
   return path.resolve(location);
 }
 
-/** A list setting of folders or projects (`goToProject.directories`) as written: the non-empty strings, trimmed, in order. */
+/** Whether `location` is a URI (`file:///…`, `vscode-remote://…`) rather than a path; a Windows drive (`C:\`) is a path. */
+export const isUriString = (location: string): boolean => /^[a-z][a-z0-9+.-]+:\/\//i.test(location);
+
+/** A list setting of folders or projects (`goToProject.directories`, `goToProject.pinned`) as written: the non-empty strings, trimmed, in order. */
 export function parseLocations(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((v): v is string => typeof v === 'string' && v.trim() !== '').map((v) => v.trim());

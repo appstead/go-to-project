@@ -6,15 +6,25 @@ import { iconColor, iconSvg, initials } from './core/icon';
 import { readBranch } from './core/git';
 import { tildify } from './core/paths';
 import { ownProject, projectUri, settings } from './workspace';
+import type { ProjectUri } from './core/types';
 
 const BRANCH_TTL_MS = 5000;
 const HOME = os.homedir();
+
+/** The key of `goToProject.projectActions` in package.json, which opens the ⋮ menu of the active row. */
+const MENU_KEY = process.platform === 'darwin' ? '⌘.' : 'Ctrl+.';
+const MENU_BUTTON: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('kebab-vertical'), tooltip: `Actions (${MENU_KEY})` };
 
 export interface ProjectItem extends vscode.QuickPickItem {
   readonly action: 'project';
   readonly uri: vscode.Uri;
   /** The project of this window. */
   readonly current: boolean;
+}
+
+interface ListArgs {
+  /** Projects marked with a pin. */
+  pinned?: ReadonlySet<ProjectUri>;
 }
 
 function describe(uri: vscode.Uri): { label: string; location: string } {
@@ -25,24 +35,26 @@ function describe(uri: vscode.Uri): { label: string; location: string } {
 
 const isFileExists = (err: unknown): boolean => err instanceof Error && 'code' in err && err.code === 'EEXIST';
 
-/** Quick pick rows for projects: an icon from the name, the git branch, and where the project lives. */
+/** Quick pick rows for projects: an icon from the name, the git branch, where the project lives, and a ⋮ button for its menu. */
 export class ProjectItems {
   private readonly branches = new Map<string, { branch: string | undefined; ts: number }>();
 
   constructor(private readonly iconDir: string) {}
 
-  async list(uris: readonly vscode.Uri[]): Promise<ProjectItem[]> {
+  async list(uris: readonly vscode.Uri[], { pinned }: ListArgs = {}): Promise<ProjectItem[]> {
     const own = ownProject();
     const { showBranch } = settings();
     return Promise.all(
       uris.map(async (uri) => {
         const { label, location } = describe(uri);
         const branch = showBranch ? await this.branchOf(uri) : undefined;
-        const current = projectUri(uri) === own;
+        const key = projectUri(uri);
+        const current = key === own;
         const description: string[] = [];
+        if (pinned?.has(key)) description.push('$(pinned)');
         if (branch) description.push(`$(git-branch) ${branch}`);
         if (current) description.push('$(check) this window');
-        return { action: 'project', label, iconPath: await this.icon(label), description: description.join('  '), detail: location, uri, current };
+        return { action: 'project', label, iconPath: await this.icon(label), description: description.join('  '), detail: location, buttons: [MENU_BUTTON], uri, current };
       })
     );
   }

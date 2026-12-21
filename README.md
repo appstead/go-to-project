@@ -6,12 +6,29 @@ Switch between VS Code windows the way JetBrains IDEs do: one shortcut, a search
 
 | Command | macOS | Windows / Linux | What it does |
 | --- | --- | --- | --- |
-| **Go To Project** | `cmd+alt+p` | `ctrl+alt+p` | The open project windows, the one you came from first. A window whose folder was deleted or renamed is left out. The last row, *Recent projects…*, opens the recent list and keeps what you typed. |
+| **Go To Project** | `cmd+alt+p` | `ctrl+alt+p` | The open project windows: pinned ones first, then the one you came from, which Enter opens. A window whose folder was deleted or renamed is left out. The last row, *Recent projects…*, opens the recent list and keeps what you typed. |
 | **Go To Recent Project** | `cmd+alt+e` | `ctrl+alt+e` | Recent projects that are not open. Deleted folders, the Trash and temp folders are left out. |
 | **Go To Last Project** | — | — | Jump straight back to the window you were in before this one, unless its folder is gone. |
 | **Go To Project in This Directory** | `cmd+r` | `ctrl+alt+r` | The projects inside the folder open in this window (the first folder of a multi-root workspace): every folder and `.code-workspace` file in it. Hidden folders are left out. |
 | **Go To Project in Directory 1…9** | your key | your key | The projects in a folder from `goToProject.directories`. |
 | **Go To Project: Add Directory…** | — | — | Pick a folder, add it to `goToProject.directories`, and give its command a key. |
+
+## Project actions
+
+Every project row has a ⋮ button on its right, shown on the selected row and under the mouse. It opens the row's actions; with the keyboard, press `cmd+.` (`ctrl+.` on Windows and Linux) on the selected row. Escape goes back to the list.
+
+| Action | In | What it does |
+| --- | --- | --- |
+| **Close Window** | Go To Project | Closes that project's window from this one. A window with unsaved changes comes to the front first, and VS Code asks whether to save them. On this window's row it is **Close This Window**. |
+| **Pin to Top** / **Unpin** | Go To Project | Pinned projects come first, in the order you set; the one you came from stays selected, so Enter still jumps back. |
+| **Move Up** / **Move Down** | Go To Project, pinned rows | Reorder the pinned rows. |
+| **Open in This Window** | Recent, directories | Open the project here instead of in a new window. |
+| **Add Folder to This Workspace** | every list | Add the folder to this window's folders. |
+| **Reveal in Finder** | every list | Show the folder or `.code-workspace` file in Finder (File Explorer on Windows). Local projects only. |
+| **Copy Path** | every list | Copy the path (the URI of a remote project). |
+| **Remove from Recent** | Recent | Drop the entry from VS Code's recent list. |
+
+Pins live in the `goToProject.pinned` setting, so you can also edit the list by hand.
 
 ## Directories
 
@@ -59,8 +76,9 @@ VS Code shows these lists at the top of the window like every quick pick; drag o
 | `goToProject.includeRecent` | `true` | Show the *Recent projects…* row at the end of the Go To Project list. |
 | `goToProject.showBranch` | `true` | Show the current git branch next to each local project. |
 | `goToProject.directories` | `[]` | Folders of projects for **Go To Project in Directory 1…9**, in that order; `~` is your home folder. |
+| `goToProject.pinned` | `[]` | Projects shown first in **Go To Project**, in this order: a path for a local one (`~` is your home folder), a URI for a remote one. **Pin to Top**, **Move Up** and **Move Down** write it. |
 
 ## Notes
 
-- Windows find each other through a small file in the extension's global storage; nothing leaves your machine.
+- Windows find each other through small files in the extension's global storage; **Close Window** asks another window to close through one of them. Nothing leaves your machine.
 - The recent list comes from an internal VS Code command, as there is no public API for it. If a VS Code update removes it, **Go To Recent Project** opens VS Code's own *Open Recent* instead.
