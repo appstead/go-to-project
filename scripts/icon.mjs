@@ -8,6 +8,7 @@
 // Usage (from the repo root): npm run icon
 // Blender and Chrome are looked for where macOS installs them; set BLENDER or CHROME to use others.
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -93,7 +94,10 @@ async function screenshot(svg) {
     if (!shot.result?.data) throw new Error(`Chrome took no screenshot: ${JSON.stringify(shot.error)}`);
     return Buffer.from(shot.result.data, 'base64');
   } finally {
+    // Chrome writes to its profile until it is gone; the profile folder is removed after that.
+    const exited = chrome.exitCode !== null || chrome.signalCode !== null ? Promise.resolve() : once(chrome, 'exit');
     chrome.kill();
+    await exited;
   }
 }
 
@@ -101,5 +105,5 @@ try {
   fs.writeFileSync(OUT, await screenshot(tileWith(renderScene())));
   console.log(`${path.relative(ROOT, OUT)}: ${SIZE} x ${SIZE}`);
 } finally {
-  fs.rmSync(work, { recursive: true, force: true });
+  fs.rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
