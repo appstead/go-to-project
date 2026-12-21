@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { DIRECTORY_SLOTS, parseDirectories, projectsIn } from '../src/core/directory';
-import { untildify } from '../src/core/paths';
+import { exists, untildify } from '../src/core/paths';
 import { isRecord } from '../src/core/types';
 
 const tmp = (): string => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gtp-')));
@@ -24,6 +24,18 @@ test('projectsIn lists folders, linked folders and workspaces by name, not hidde
 
 test('projectsIn throws for a folder that is not there', async () => {
   await assert.rejects(projectsIn(path.join(tmp(), 'missing')));
+});
+
+test('exists is true for a folder and a file, false once it is deleted or renamed', async () => {
+  const dir = tmp();
+  const file = path.join(dir, 'team.code-workspace');
+  fs.writeFileSync(file, '{}');
+  assert.equal(await exists(dir), true);
+  assert.equal(await exists(file), true);
+  fs.renameSync(file, path.join(dir, 'renamed.code-workspace'));
+  assert.equal(await exists(file), false);
+  fs.rmSync(dir, { recursive: true });
+  assert.equal(await exists(dir), false);
 });
 
 test('parseDirectories keeps the non-empty strings in order', () => {

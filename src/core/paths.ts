@@ -1,3 +1,4 @@
+import { promises as fs } from 'fs';
 import * as path from 'path';
 
 export function tildify(location: string, home: string): string {
@@ -14,3 +15,10 @@ export function untildify(location: string, home: string): string {
 export function isUnder(p: string, dirs: readonly string[]): boolean {
   return dirs.some((dir) => p === dir || p.startsWith(dir + path.sep));
 }
+
+/** Whether `p` is still there: false once the folder or file was deleted or renamed. */
+export const exists = (p: string): Promise<boolean> =>
+  fs.access(p).then(
+    () => true,
+    () => false
+  );
