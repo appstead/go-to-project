@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { parseDirectories } from './core/directory';
+import { parseLocations } from './core/paths';
 import type { ProjectUri } from './core/types';
 
 export const projectUri = (uri: vscode.Uri): ProjectUri => uri.toString() as ProjectUri;
@@ -30,5 +30,5 @@ export function settings(): Settings {
     const value: unknown = config.get(key);
     return typeof value === 'boolean' ? value : true;
   };
-  return { includeRecent: flag('includeRecent'), showBranch: flag('showBranch'), directories: parseDirectories(config.get('directories')) };
+  return { includeRecent: flag('includeRecent'), showBranch: flag('showBranch'), directories: parseLocations(config.get('directories')) };
 }

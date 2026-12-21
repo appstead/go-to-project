@@ -12,6 +12,12 @@ export function untildify(location: string, home: string): string {
   return path.resolve(location);
 }
 
+/** A list setting of folders or projects (`goToProject.directories`) as written: the non-empty strings, trimmed, in order. */
+export function parseLocations(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((v): v is string => typeof v === 'string' && v.trim() !== '').map((v) => v.trim());
+}
+
 export function isUnder(p: string, dirs: readonly string[]): boolean {
   return dirs.some((dir) => p === dir || p.startsWith(dir + path.sep));
 }

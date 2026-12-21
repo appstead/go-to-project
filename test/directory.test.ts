@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { DIRECTORY_SLOTS, parseDirectories, projectsIn } from '../src/core/directory';
-import { exists, untildify } from '../src/core/paths';
+import { DIRECTORY_SLOTS, projectsIn } from '../src/core/directory';
+import { exists, parseLocations, untildify } from '../src/core/paths';
 import { isRecord } from '../src/core/types';
 
 const tmp = (): string => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gtp-')));
@@ -38,10 +38,10 @@ test('exists is true for a folder and a file, false once it is deleted or rename
   assert.equal(await exists(dir), false);
 });
 
-test('parseDirectories keeps the non-empty strings in order', () => {
-  assert.deepEqual(parseDirectories(undefined), []);
-  assert.deepEqual(parseDirectories('~/code'), []);
-  assert.deepEqual(parseDirectories([' ~/code ', '', 3, null, '/work']), ['~/code', '/work']);
+test('parseLocations keeps the non-empty strings in order', () => {
+  assert.deepEqual(parseLocations(undefined), []);
+  assert.deepEqual(parseLocations('~/code'), []);
+  assert.deepEqual(parseLocations([' ~/code ', '', 3, null, '/work']), ['~/code', '/work']);
 });
 
 test('untildify expands the home folder only at the start', () => {
