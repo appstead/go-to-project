@@ -81,4 +81,5 @@ VS Code shows these lists at the top of the window like every quick pick; drag o
 ## Notes
 
 - Windows find each other through small files in the extension's global storage; **Close Window** asks another window to close through one of them. Nothing leaves your machine.
+- Rename the folder of an open window next to where it is, say in Finder, and VS Code stays on the old path, which is gone. When you come back to that window it offers to reopen there, so Go To Project shows the new name. A folder moved elsewhere or deleted is not followed: its window is just left out of Go To Project.
 - The recent list comes from an internal VS Code command, as there is no public API for it. If a VS Code update removes it, **Go To Recent Project** opens VS Code's own *Open Recent* instead.

@@ -10,8 +10,9 @@ It moved here from the `github.com/yurii-bondar/vs-code-extensions` monorepo wit
 | `src/commands.ts` | what each command does: the quick picks, opening a project, adding a directory |
 | `src/items.ts` | the rows of a list: icon, name, git branch (cached for a few seconds), path |
 | `src/windows.ts` | `WindowRegistry`: which project each window shows and which was focused last |
+| `src/rename.ts` | `RenameFollower`: notices this window's folder was renamed next to where it was (same inode) and offers to reopen it there |
 | `src/workspace.ts` | this window's project and the `goToProject.*` settings, narrowed |
-| `src/core/` | pure logic with no `vscode` import: cross-window state, git branch, icons, paths, directories, recent list |
+| `src/core/` | pure logic with no `vscode` import: cross-window state, git branch, icons, paths, directories, recent list, pins, the row menu, finding a renamed folder |
 | `test/` | `node --test` on `src/core/` and `WindowRegistry` |
 | `scripts/release.mjs` | builds, versions and tags a release (`rules/git.md`) |
 
