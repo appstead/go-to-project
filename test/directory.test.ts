@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { DIRECTORY_SLOTS, parseDirectories, projectsIn } from '../src/core/directory';
-import { exists, untildify } from '../src/core/paths';
+import { DIRECTORY_SLOTS, projectsIn } from '../src/core/directory';
+import { exists, parseLocations, untildify } from '../src/core/paths';
 import { isRecord } from '../src/core/types';
 
 const tmp = (): string => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gtp-')));
@@ -38,10 +38,10 @@ test('exists is true for a folder and a file, false once it is deleted or rename
   assert.equal(await exists(dir), false);
 });
 
-test('parseDirectories keeps the non-empty strings in order', () => {
-  assert.deepEqual(parseDirectories(undefined), []);
-  assert.deepEqual(parseDirectories('~/code'), []);
-  assert.deepEqual(parseDirectories([' ~/code ', '', 3, null, '/work']), ['~/code', '/work']);
+test('parseLocations keeps the non-empty strings in order', () => {
+  assert.deepEqual(parseLocations(undefined), []);
+  assert.deepEqual(parseLocations('~/code'), []);
+  assert.deepEqual(parseLocations([' ~/code ', '', 3, null, '/work']), ['~/code', '/work']);
 });
 
 test('untildify expands the home folder only at the start', () => {
@@ -59,4 +59,21 @@ test('package.json has a command and a palette entry for every directory slot', 
   const expected = Array.from({ length: DIRECTORY_SLOTS }, (_, i) => `goToProject.directory${i + 1}`);
   assert.deepEqual(slots(contributes.commands), expected);
   assert.deepEqual(slots(isRecord(contributes.menus) ? contributes.menus.commandPalette : undefined), expected);
+});
+
+test('package.json: the ⋮ key works only while a list with ⋮ buttons is shown, its command is not in the palette, and pinned is a setting', () => {
+  const pkg: unknown = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
+  const contributes = isRecord(pkg) && isRecord(pkg.contributes) ? pkg.contributes : {};
+  const entry = (list: unknown, command: string): Record<string, unknown> | undefined =>
+    Array.isArray(list) ? list.find((c): c is Record<string, unknown> => isRecord(c) && c.command === command) : undefined;
+  const id = 'goToProject.projectActions';
+  assert.ok(entry(contributes.commands, id));
+  assert.deepEqual(entry(contributes.keybindings, id), { command: id, key: 'ctrl+.', mac: 'cmd+.', when: 'inQuickOpen && goToProject.picking' });
+  assert.equal(entry(isRecord(contributes.menus) ? contributes.menus.commandPalette : undefined, id)?.when, 'false');
+  const properties = isRecord(contributes.configuration) && isRecord(contributes.configuration.properties) ? contributes.configuration.properties : {};
+  const pinned = properties['goToProject.pinned'];
+  assert.ok(isRecord(pinned));
+  assert.equal(pinned.type, 'array');
+  assert.equal(pinned.scope, 'application');
+  assert.deepEqual(pinned.default, []);
 });

@@ -110,6 +110,72 @@ test('lastThere is the previous project while its folder is there, and null once
   assert.equal(await b.last(pb), pa);
 });
 
+test('askToClose reaches every window showing the project that started before the request, and no other', async () => {
+  const { clock, window, project } = setup();
+  const [pa, pb] = [project('a'), project('b')];
+  const a = window('a');
+  const b = window('b');
+  const twin = window('b-twin');
+  clock.now += 1;
+  await a.askToClose(pb);
+  clock.now += 1;
+  const later = window('b-later');
+  assert.equal(await b.askedToClose(pb), true);
+  assert.equal(await twin.askedToClose(pb), true);
+  assert.equal(await a.askedToClose(pa), false, 'another project');
+  assert.equal(await b.askedToClose(null), false, 'a window with no project');
+  assert.equal(await later.askedToClose(pb), false, 'a window opened on the project after the request');
+  clock.now += STALE_MS;
+  assert.equal(await b.askedToClose(pb), false, 'a request too old to answer');
+});
+
+/** Resolves true when `onRequest` is called within `ms`, false otherwise. */
+const heard = (registry: WindowRegistry, ms: number, act: () => Promise<void>): Promise<boolean> =>
+  new Promise((resolve) => {
+    const watcher = registry.watchCloseRequests(() => {
+      clearTimeout(timer);
+      watcher.dispose();
+      resolve(true);
+    });
+    const timer = setTimeout(() => {
+      watcher.dispose();
+      resolve(false);
+    }, ms);
+    void act();
+  });
+
+test('watchCloseRequests hears a close request from another window', async () => {
+  const { clock, window, project } = setup();
+  const pb = project('b');
+  const b = window('b');
+  clock.now += 1;
+  assert.equal(await heard(b, 2000, () => window('a').askToClose(pb)), true);
+  assert.equal(await b.askedToClose(pb), true);
+});
+
+test('watchCloseRequests does not wake up for the heartbeat or focus of other windows', async () => {
+  const { window, project } = setup();
+  const pa = project('a');
+  const a = window('a');
+  const quiet = await heard(window('b'), 600, async () => {
+    await a.heartbeat(pa);
+    await a.focus(pa);
+  });
+  assert.equal(quiet, false);
+});
+
+test('a disposed watch hears nothing', async () => {
+  const { window, project } = setup();
+  const pb = project('b');
+  let calls = 0;
+  window('b')
+    .watchCloseRequests(() => calls++)
+    .dispose();
+  await window('a').askToClose(pb);
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.equal(calls, 0);
+});
+
 test('unreadable files read as empty', async () => {
   const { dir, window } = setup();
   fs.writeFileSync(path.join(dir, 'windows.json'), '{not json');
@@ -118,4 +184,6 @@ test('unreadable files read as empty', async () => {
   assert.deepEqual(await a.open(null), []);
   assert.deepEqual(await a.focusState(), { current: null, previous: null });
   assert.equal(await a.lastThere(null), null);
+  fs.writeFileSync(path.join(dir, 'close.json'), '{not json');
+  assert.equal(await a.askedToClose('file:///a' as ProjectUri), false);
 });

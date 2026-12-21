@@ -13,7 +13,7 @@ Always-on for every `.ts`, not just in hot-path code. Performance-specific rules
 - **Strict tsconfig** — `strict: true` minimum. Add `noUncheckedIndexedAccess` (index access may return `undefined`) and `exactOptionalPropertyTypes` (optional field ≠ explicit `undefined`). All of it is on in `tsconfig.json`: do not loosen it.
 - **No `any`.** `any` silently disables type checking across the entire call chain. Type external data as `unknown` and narrow immediately via type guards or explicit parsing. Situations that truly require `unknown` are rare; if you reach for it, verify the data cannot be typed at the boundary instead.
 - **Boundaries of this repo** — everything below arrives untyped and is narrowed once, at the edge:
-  - `windows.json` and `focus.json` in the global storage folder, which every window writes (`src/core/state.ts`)
+  - `windows.json`, `focus.json` and `close.json` in the global storage folder, which every window writes (`src/core/state.ts`)
   - `vscode.workspace.getConfiguration().get()` results (`src/workspace.ts`)
   - what the internal command `_workbench.getRecentlyOpened` returns (`src/core/recent.ts`)
 - **One intended type.** Every parameter, return value, DTO field and exported constant has an explicit, single intended type. Do not use loose unions such as `string | boolean` when the contract can be one type — normalize at the boundary (parse, validate, map) so downstream code sees one type.

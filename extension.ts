@@ -44,6 +44,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('goToProject.last', () => commands.last()),
     vscode.commands.registerCommand('goToProject.currentDirectory', () => commands.currentDirectory()),
     vscode.commands.registerCommand('goToProject.addDirectory', () => commands.addDirectory()),
+    vscode.commands.registerCommand('goToProject.projectActions', () => commands.projectActions()),
     ...Array.from({ length: DIRECTORY_SLOTS }, (_, i) => vscode.commands.registerCommand(`goToProject.directory${i + 1}`, () => commands.directory(i + 1))),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('goToProject.directories')) void countDirectories();
@@ -52,6 +53,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (s.focused) void onFocused().then(heartbeat);
     }),
     vscode.workspace.onDidChangeWorkspaceFolders(() => void heartbeat()),
+    // Another window's ⋮ menu may ask this one to close.
+    registry.watchCloseRequests(() => void commands.answerCloseRequest()),
     { dispose: () => clearInterval(timer) }
   );
 

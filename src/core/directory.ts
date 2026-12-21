@@ -24,9 +24,3 @@ export async function projectsIn(dir: string): Promise<string[]> {
   );
   return found.filter((p): p is string => p !== null).sort(byName);
 }
-
-/** `goToProject.directories` as written: the non-empty strings, in order. */
-export function parseDirectories(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((v): v is string => typeof v === 'string' && v.trim() !== '').map((v) => v.trim());
-}

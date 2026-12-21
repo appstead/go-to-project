@@ -1,4 +1,4 @@
-// The cross-window state, kept in two small JSON files in the global storage dir that every window shares.
+// The cross-window state, kept in small JSON files in the global storage dir that every window shares.
 import { isRecord } from './types';
 import type { ProjectUri, WindowId } from './types';
 
@@ -16,6 +16,9 @@ export interface Focus {
   readonly current: ProjectUri | null;
   readonly previous: ProjectUri | null;
 }
+
+/** close.json: projects whose windows another window asked to close, and when it asked. */
+export type CloseRequests = Map<ProjectUri, number>;
 
 export function parseRegistry(value: unknown): Registry {
   const registry: Registry = new Map();
@@ -70,6 +73,45 @@ export function openProjects(registry: Registry, { windowId, own, now }: OpenArg
   }
   if (own) open.add(own);
   return [...open];
+}
+
+export function parseCloseRequests(value: unknown): CloseRequests {
+  const requests: CloseRequests = new Map();
+  if (!isRecord(value)) return requests;
+  for (const [uri, ts] of Object.entries(value)) {
+    if (uri && typeof ts === 'number') requests.set(uri as ProjectUri, ts);
+  }
+  return requests;
+}
+
+export const serializeCloseRequests = (requests: CloseRequests): Record<string, number> => Object.fromEntries(requests);
+
+interface CloseArgs {
+  uri: ProjectUri;
+  now: number;
+}
+
+/** close.json once a window asked to close the windows of `uri`: requests too old to answer are dropped. */
+export function withCloseRequest(requests: CloseRequests, { uri, now }: CloseArgs): CloseRequests {
+  const next: CloseRequests = new Map();
+  for (const [u, ts] of requests) {
+    if (now - ts <= STALE_MS) next.set(u, ts);
+  }
+  next.set(uri, now);
+  return next;
+}
+
+interface AskedArgs {
+  own: ProjectUri;
+  /** When this window started: a request from before it is not for it, though it shows the same project. */
+  since: number;
+  now: number;
+}
+
+/** Whether a window showing `own` was asked to close: after it started, and recently enough that it still applies. */
+export function isAskedToClose(requests: CloseRequests, { own, since, now }: AskedArgs): boolean {
+  const ts = requests.get(own);
+  return ts !== undefined && ts > since && now - ts <= STALE_MS;
 }
 
 /** focus.json once a window with `uri` got focus; null when it is already the current one. */
