@@ -80,7 +80,7 @@ text.data.align_x, text.data.align_y = 'CENTER', 'CENTER'
 text.data.materials.append(material('letters', '#FFFFFF', 0.4, 0.3))
 
 # The ring arrow: an arc around the middle of the stack, with a cone at its end pointing along it.
-R, ZC, A0, A1 = 1.95, z(1), math.radians(-35), math.radians(250)
+R, ZC, A0, A1 = 1.95, z(1), math.radians(-10), math.radians(250)
 ring = material('ring', '#3FDCA8', 0.3, 0.12)
 points = [Vector((R * math.cos(A0 + (A1 - A0) * i / 80), R * math.sin(A0 + (A1 - A0) * i / 80), ZC)) for i in range(81)]
 curve = bpy.data.curves.new('ring', 'CURVE')
