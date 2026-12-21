@@ -18,3 +18,4 @@ release.config.cjs
 .gitignore
 CLAUDE.md
 media/icon.svg
+media/icon.blender.py

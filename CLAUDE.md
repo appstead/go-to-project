@@ -15,6 +15,7 @@ It moved here from the `github.com/yurii-bondar/vs-code-extensions` monorepo wit
 | `src/core/` | pure logic with no `vscode` import: cross-window state, git branch, icons, paths, directories, recent list, pins, the row menu, finding a renamed folder |
 | `test/` | `node --test` on `src/core/` and `WindowRegistry` |
 | `scripts/release.mjs` | builds, versions and tags a release (`rules/git.md`) |
+| `media/icon.png` | the marketplace icon; `npm run icon` (`scripts/icon.mjs`) renders it from `media/icon.blender.py` (Blender) on the tile of `media/icon.svg` (headless Chrome) |
 
 **How windows find each other.** Every window shares the extension's global storage folder. `windows.json` maps a window to its project and the time it last said so (a heartbeat every 5 s; an entry older than `STALE_MS` is a closed window), `focus.json` holds the focused project and the one before it, and `close.json` the projects a window's ⋮ menu asked to close, with when it asked. Every window watches the folder for `close.json` (`WindowRegistry.watchCloseRequests`, no polling) and closes itself when its project was asked after the window started and less than `STALE_MS` ago. Any window may write at any moment, so a file is written to a temp file and renamed, and is parsed as `unknown` on every read.
 

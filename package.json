@@ -43,7 +43,8 @@
     "vscode:prepublish": "npm run build",
     "prepare": "husky",
     "release:build": "node scripts/release.mjs build",
-    "release:test": "node scripts/release.mjs test"
+    "release:test": "node scripts/release.mjs test",
+    "icon": "node scripts/icon.mjs"
   },
   "main": "./dist/extension.js",
   "extensionKind": [
