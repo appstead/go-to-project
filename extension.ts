@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import { Commands } from './src/commands';
 import { ProjectItems } from './src/items';
+import { RenameFollower } from './src/rename';
 import { WindowRegistry } from './src/windows';
 import { ownProject, settings } from './src/workspace';
 import { DIRECTORY_SLOTS } from './src/core/directory';
@@ -19,6 +20,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   await fs.mkdir(iconDir, { recursive: true });
   const registry = new WindowRegistry({ dir, windowId: vscode.env.sessionId as WindowId });
   const commands = new Commands(registry, new ProjectItems(iconDir));
+  const renames = new RenameFollower();
   windows = registry;
 
   async function heartbeat(): Promise<void> {
@@ -50,15 +52,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (e.affectsConfiguration('goToProject.directories')) void countDirectories();
     }),
     vscode.window.onDidChangeWindowState((s) => {
-      if (s.focused) void onFocused().then(heartbeat);
+      if (!s.focused) return;
+      void onFocused().then(heartbeat);
+      void renames.check();
     }),
-    vscode.workspace.onDidChangeWorkspaceFolders(() => void heartbeat()),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      void heartbeat();
+      void renames.remember();
+    }),
     // Another window's ⋮ menu may ask this one to close.
     registry.watchCloseRequests(() => void commands.answerCloseRequest()),
     { dispose: () => clearInterval(timer) }
   );
 
   void countDirectories();
+  void renames.remember();
   void heartbeat().then(() => (vscode.window.state.focused ? onFocused() : undefined));
 }
 
