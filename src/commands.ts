@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
-import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { DIRECTORY_SLOTS, projectsIn } from './core/directory';
-import { isUnder, tildify, untildify } from './core/paths';
+import { tildify, untildify } from './core/paths';
+import { present } from './core/present';
 import { parseRecent } from './core/recent';
 import { previousFirst } from './core/state';
 import { currentTarget, ownProject, projectUri, settings } from './workspace';
@@ -72,15 +72,6 @@ async function openTarget(uri: vscode.Uri): Promise<void> {
   });
 }
 
-async function worthListing(uri: vscode.Uri): Promise<boolean> {
-  if (uri.scheme !== 'file') return true;
-  if (isUnder(uri.fsPath, HIDDEN)) return false;
-  return fs.access(uri.fsPath).then(
-    () => true,
-    () => false
-  );
-}
-
 // `_workbench.getRecentlyOpened` is internal (there is no public API for the recent list): null when it is gone.
 async function recentUris(): Promise<vscode.Uri[] | null> {
   try {
@@ -131,7 +122,7 @@ export class Commands {
   }
 
   async last(): Promise<void> {
-    const last = await this.windows.last(ownProject());
+    const last = await this.windows.lastThere(ownProject());
     if (!last) {
       vscode.window.showInformationMessage('Go To Project: no previous project yet.');
       return;
@@ -221,7 +212,7 @@ export class Commands {
     if (!recent) return null;
     const openSet = new Set(open);
     const candidates = recent.filter((u) => !openSet.has(projectUri(u)));
-    const listed = await Promise.all(candidates.map(worthListing));
-    return this.items.list(candidates.filter((_, i) => listed[i]));
+    const listed = new Set(await present(candidates.map(projectUri), { hidden: HIDDEN }));
+    return this.items.list(candidates.filter((u) => listed.has(projectUri(u))));
   }
 }

@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { isThere, present } from './core/present';
 import { beat, focused, lastProject, openProjects, parseFocus, parseRegistry, serializeRegistry } from './core/state';
 import type { Focus } from './core/state';
 import type { ProjectUri, WindowId } from './core/types';
@@ -41,13 +42,21 @@ export class WindowRegistry {
     return parseFocus(await this.read(this.focusFile));
   }
 
+  /** The project focused before this one. It does not look at the disk, so the heartbeat can ask it every few seconds. */
   async last(own: ProjectUri | null): Promise<ProjectUri | null> {
     return lastProject(await this.focusState(), own);
   }
 
+  /** The project to jump back to: `last`, unless its folder was deleted or renamed since. */
+  async lastThere(own: ProjectUri | null): Promise<ProjectUri | null> {
+    const last = await this.last(own);
+    return last && (await isThere(last)) ? last : null;
+  }
+
+  /** Projects open in a live window whose folder is still there; a window whose folder was deleted or renamed is left out. */
   async open(own: ProjectUri | null): Promise<ProjectUri[]> {
     const registry = parseRegistry(await this.read(this.registryFile));
-    return openProjects(registry, { windowId: this.windowId, own, now: this.now() });
+    return present(openProjects(registry, { windowId: this.windowId, own, now: this.now() }));
   }
 
   async leave(): Promise<void> {
